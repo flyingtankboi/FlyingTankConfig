@@ -41,11 +41,15 @@ PopupWindow {
     property real revealX: 0
     property real revealY: 0
 
+    // Title
+    property real maxTitleWidth: 180                 // longer titles are cut with "…"
+    readonly property bool hovered: hover.hovered    // is the mouse over the panel?
+
     color: "transparent"
     visible: open || revealX > 0
 
-    // Full size, from the content
-    implicitWidth: Math.max(body.childrenRect.width, titleText.implicitWidth + 40) + 2 * (pad + gap)
+    // Full size, from the content (the title counts only up to maxTitleWidth)
+    implicitWidth: Math.max(body.childrenRect.width, Math.min(titleText.implicitWidth, maxTitleWidth) + 40) + 2 * (pad + gap)
     implicitHeight: gap + barH + pad + body.childrenRect.height + pad + gap
 
     onOpenChanged: {
@@ -83,6 +87,9 @@ PopupWindow {
         width: root.minW + (root.width - root.minW) * root.revealX
         height: root.minH + (root.height - root.minH) * root.revealY
         opacity: Math.min(1, root.revealX * 4)   // quick fade at the very start / end
+
+        // Is the mouse over the panel? (only observes, doesn't block clicks)
+        HoverHandler { id: hover }
 
         Shape {
             anchors.fill: parent
@@ -133,11 +140,13 @@ PopupWindow {
             }
         }
 
-        // Title (appears once the bar is fully extended)
+        // Title (appears once the bar is fully extended, cut with "…" before the close square)
         Text {
             id: titleText
             x: root.gap + 8
             y: root.gap + (root.barH - height) / 2
+            width: Math.max(0, closeButton.x - x - 8)
+            elide: Text.ElideRight
             text: "//" + root.title
             color: Theme.colors.base
             font.family: Theme.fonts.family
@@ -151,6 +160,7 @@ PopupWindow {
 
         // Close button (red square, left of the bevel)
         Rectangle {
+            id: closeButton
             width: 8
             height: 8
             x: frame.width - root.cut - root.offA - width - 8
